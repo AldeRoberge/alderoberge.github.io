@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aldé Roberge · Journal des modifications</title>
+    <meta name="description" content="Les modifications de ce site, tirées de CHANGELOG.md.">
+    <link rel="icon" href="favicon.ico">
+</head>
+<body>
+    <p><a href="https://alderoberge.com/">alderoberge.com</a></p>
+
+    <h1>Journal des modifications</h1>
+    <div id="changelog"><p>Chargement…</p></div>
+
+    <script>
+        // Shows CHANGELOG.md: "## " headings and "- " items, indented lines continue the item. No dependency.
+        const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        function render(md) {
+            const sections = [];
+            for (const raw of md.split('\n')) {
+                const line = raw.trimEnd();
+                const current = sections[sections.length - 1];
+                if (line.startsWith('## ')) {
+                    sections.push({ title: line.slice(3), items: [] });
+                } else if (line.startsWith('- ') && current) {
+                    current.items.push(line.slice(2));
+                } else if (/^\s+\S/.test(line) && current && current.items.length) {
+                    current.items[current.items.length - 1] += '\n' + line.trim();
+                }
+            }
+            return sections.map((s) => (
+                `<h2>${esc(s.title)}</h2><ul>${s.items.map((i) => `<li>${esc(i).replace(/\n/g, '<br>')}</li>`).join('')}</ul>`
+            )).join('');
+        }
+
+        const out = document.getElementById('changelog');
+        fetch('CHANGELOG.md', { cache: 'no-cache' })
+            .then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.text();
+            })
+            .then((md) => { out.innerHTML = render(md); })
+            .catch(() => { out.textContent = 'Journal indisponible pour le moment.'; });
+    </script>
+</body>
+</html>
